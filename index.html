@@ -6,19 +6,30 @@
   <meta name="referrer" content="no-referrer">
   <title>音频播放</title>
   <style>
-    body { margin: 0; height: 100dvh; display: flex; justify-content: center; align-items: center; background: #000; }
+    body { margin: 0; height: 100dvh; display: flex; justify-content: center; align-items: center; gap: 5px; background: #000; }
+    button { background: #1a1a1a; color: #aaa; border: 1px solid #333; border-radius: 50%; width: 38px; height: 38px; font-size: 11px; cursor: pointer; padding: 0; }
+    button:active { background: #333; color: #fff; }
   </style>
 </head>
 <body>
+  <button onclick="p.currentTime=Math.max(0,p.currentTime-10)">-10s</button>
   <audio id="p" controls preload="metadata"></audio>
+  <button onclick="p.currentTime=Math.min(p.duration||0,p.currentTime+10)">+10s</button>
   <script>
     const q = new URLSearchParams(location.search);
     const url = q.get('url');
     if (url) {
       p.src = url;
-      const name = decodeURIComponent(url.split('?')[0].split('/').pop()).replace(/\.[^/.]+$/, '');
+      const clean = url.split('?')[0];
+      const name = decodeURIComponent(clean.split('/').pop()).replace(/\.[^/.]+$/, '');
       document.title = q.get('title') || name || '音频播放';
+
+      const key = 'pos_' + clean;
+      p.onloadedmetadata = () => { const t = +localStorage.getItem(key); if (t > 5 && t < p.duration - 10) p.currentTime = t; };
+      p.ontimeupdate = () => { if (p.currentTime > 5) localStorage.setItem(key, Math.floor(p.currentTime)); };
+      p.onended = () => localStorage.removeItem(key);
     }
+    onkeydown = e => { if (e.key === 'ArrowLeft') p.currentTime -= 10; if (e.key === 'ArrowRight') p.currentTime += 10; };
   </script>
 </body>
 </html>
